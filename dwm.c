@@ -911,7 +911,7 @@ drawtab(Monitor *m)
         if (m->tab_widths[i] >  maxsize) m->tab_widths[i] = maxsize;
         w = m->tab_widths[i];
         drw_setscheme(drw, (c == m->sel) ? scheme[SchemeSel] : scheme[SchemeNorm]);
-        drw_text(drw, x, 0, w, th, 0, c->name, 0);
+        drw_text(drw, x, 0, w, th, 5, c->name, 0);
         x += w;
         ++i;
 	}
@@ -920,12 +920,12 @@ drawtab(Monitor *m)
     
 	/* cleans interspace between window names and current viewed tag label */
 	w = m->ww - view_info_w - x;
-	drw_text(drw, x, 0, w, th, 0, "", 0);
+	drw_text(drw, x, 0, w, th, 5, "", 0);
 
 	/* view info */
 	x += w;
 	w = view_info_w;
-	drw_text(drw, x, 0, w, th, 0, view_info, 0);
+	drw_text(drw, x, 0, w, th, 5, view_info, 0);
 
 	drw_map(drw, m->tabwin, 0, 0, m->ww, th);
 }
