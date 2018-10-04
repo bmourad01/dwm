@@ -495,8 +495,8 @@ buttonpress(XEvent *e)
         }
     } else if ((c = wintoclient(ev->window))) {
 		focus(c);
-		//restack(selmon);
-		//XAllowEvents(dpy, ReplayPointer, CurrentTime);
+		restack(selmon);
+		XAllowEvents(dpy, ReplayPointer, CurrentTime);
 		click = ClkClientWin;
 	}
     for (i = 0; i < LENGTH(buttons); i++)
