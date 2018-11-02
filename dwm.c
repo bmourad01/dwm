@@ -854,8 +854,6 @@ drawtab(Monitor *m)
 	Client *c;
 	int i;
 	int itag = -1;
-	char view_info[50];
-	int view_info_w = 0;
 	int sorted_label_widths[MAXTABS];
 	int tot_width;
 	int maxsize = bh;
@@ -872,15 +870,9 @@ drawtab(Monitor *m)
             itag = i;
         }
 	}
-	if (0 <= itag  && itag < LENGTH(tags)){
-        snprintf(view_info, sizeof view_info, "[%s]", tags[itag]);
-	} else {
-        strncpy(view_info, "[...]", sizeof view_info);
-	}
-	view_info[sizeof(view_info) - 1 ] = 0;
-	view_info_w = TEXTW(view_info);
-	tot_width = view_info_w;
-
+    
+    tot_width = 0;
+    
 	/* Calculates number of labels and their width */
 	m->ntabs = 0;
 	for (c = m->clients; c; c = c->next){
@@ -894,7 +886,7 @@ drawtab(Monitor *m)
 	if (tot_width > m->ww){ //not enough space to display the labels, they need to be truncated
         memcpy(sorted_label_widths, m->tab_widths, sizeof(int) * m->ntabs);
         qsort(sorted_label_widths, m->ntabs, sizeof(int), cmpint);
-        tot_width = view_info_w;
+        tot_width = 0;
         for (i = 0; i < m->ntabs; ++i){
             if (tot_width + (m->ntabs - i) * sorted_label_widths[i] > m->ww)
                 break;
@@ -919,13 +911,8 @@ drawtab(Monitor *m)
 	drw_setscheme(drw, scheme[SchemeNorm]);
     
 	/* cleans interspace between window names and current viewed tag label */
-	w = m->ww - view_info_w - x;
+	w = m->ww - x;
 	drw_text(drw, x, 0, w, th, 5, "", 0);
-
-	/* view info */
-	x += w;
-	w = view_info_w;
-	drw_text(drw, x, 0, w, th, 5, view_info, 0);
 
 	drw_map(drw, m->tabwin, 0, 0, m->ww, th);
 }
@@ -2375,7 +2362,8 @@ view(const Arg *arg)
     selmon->lt[selmon->sellt] = selmon->pertag->ltidxs[selmon->pertag->curtag][selmon->sellt];
     if (selmon->showbar != selmon->pertag->showbars[selmon->pertag->curtag])
         togglebar(NULL);
-	focus(NULL);
+
+    focus(NULL);
 	arrange(selmon);
 }
 
