@@ -1,7 +1,7 @@
 /* See LICENSE file for copyright and license details. */
 
 /* appearance */
-static const unsigned int borderpx  = 1;        /* border pixel of windows */
+static const unsigned int borderpx  = 2;        /* border pixel of windows */
 static const unsigned int gappx     = 4;        /* gap pixel between windows */
 static const unsigned int snap      = 32;       /* snap pixel */
 /*   Display modes of the tab bar: never shown, always shown, shown only in */
@@ -37,9 +37,10 @@ static const Rule rules[] = {
 	 *	WM_CLASS(STRING) = instance, class
 	 *	WM_NAME(STRING) = title
 	 */
-	/* class         instance                   title       tags mask     isfloating   monitor */
-	{ "Firefox",     NULL,                      NULL,       0,            0,           -1 },
-    { "mpv",         NULL,                      NULL,       0,            1,           -1 },
+	/* class               instance                   title       tags mask     isfloating   monitor */
+	{ "Firefox",           NULL,                      NULL,       0,            0,           -1 },
+    { "mpv",               NULL,                      NULL,       0,            1,           -1 },
+    { "Gnome-calculator",  NULL,                      NULL,       0,            1,           -1 },
 };
 
 /* layout(s) */
