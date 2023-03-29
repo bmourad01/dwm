@@ -1,9 +1,14 @@
 /* See LICENSE file for copyright and license details. */
 
 /* appearance */
-static const unsigned int borderpx  = 2;        /* border pixel of windows */
-static const unsigned int gappx     = 4;        /* gap pixel between windows */
-static const unsigned int snap      = 32;       /* snap pixel */
+static const unsigned int borderpx       = 2;  /* border pixel of windows */
+static const unsigned int gappx          = 4;  /* gap pixel between windows */
+static const unsigned int snap           = 32; /* snap pixel */
+static const unsigned int systraypinning = 0;  /* 0: sloppy systray follows selected monitor, >0: pin systray to monitor X */
+static const unsigned int systrayonleft  = 0;  /* 0: systray in the right corner, >0: systray on left of status text */
+static const unsigned int systrayspacing = 2;  /* systray spacing */
+static const int systraypinningfailfirst = 1;  /* 1: if pinning fails, display systray on the first monitor, False: display systray on the last monitor*/
+static const int showsystray             = 1;  /* 0 means no systray */
 /*   Display modes of the tab bar: never shown, always shown, shown only in */
 /*   monocle mode in presence of several windows.                           */
 /*   Modes after showtab_nmodes are disabled                                */
@@ -47,6 +52,7 @@ static const Rule rules[] = {
 static const float mfact     = 0.55; /* factor of master area size [0.05..0.95] */
 static const int nmaster     = 1;    /* number of clients in master area */
 static const int resizehints = 0;    /* 1 means respect size hints in tiled resizals */
+static const int lockfullscreen = 1; /* 1 will force focus on the fullscreen window */
 
 static const Layout layouts[] = {
 	/* symbol     arrange function */
@@ -71,9 +77,9 @@ static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() 
 static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
 static const char *termcmd[]  = { "urxvtc", NULL };
 static const char *exitcmd[] = { "stopdwm", NULL };
-static const char *scrotsharefullcmd[] = { "scrotsharedwm", NULL };
-static const char *scrotshareselectcmd[] = { "scrotsharedwm", "-s", NULL };
-static const char *scrotsharefocusedcmd[] = { "scrotsharedwm", "-u", NULL };
+//static const char *scrotsharefullcmd[] = { "scrotsharedwm", NULL };
+//static const char *scrotshareselectcmd[] = { "scrotsharedwm", "-s", NULL };
+//static const char *scrotsharefocusedcmd[] = { "scrotsharedwm", "-u", NULL };
 
 static Key keys[] = {
 	/* modifier                     key        function        argument */
@@ -118,17 +124,19 @@ static Key keys[] = {
 	TAGKEYS(                        XK_9,                      8)
 	{ MODKEY|ShiftMask,             XK_q,      quit,           {0} },
     { MODKEY|ShiftMask,             XK_End,    spawn,          {.v = exitcmd } },
-    { MODKEY,                       XK_F1,     spawn,          {.v = scrotsharefullcmd } },
-    { MODKEY,                       XK_F2,     spawn,          {.v = scrotshareselectcmd } },
-    { MODKEY,                       XK_F3,     spawn,          {.v = scrotsharefocusedcmd } },
+    /* { MODKEY,                       XK_F1,     spawn,          {.v = scrotsharefullcmd } }, */
+    /* { MODKEY,                       XK_F2,     spawn,          {.v = scrotshareselectcmd } }, */
+    /* { MODKEY,                       XK_F3,     spawn,          {.v = scrotsharefocusedcmd } }, */
 };
 
 /* button definitions */
 /* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle, ClkClientWin, or ClkRootWin */
 static Button buttons[] = {
 	/* click                event mask      button          function        argument */
-	{ ClkLtSymbol,          0,              Button1,        setlayout,      {0} },
-	{ ClkLtSymbol,          0,              Button3,        setlayout,      {.v = &layouts[2]} },
+	/* { ClkLtSymbol,          0,              Button1,        setlayout,      {0} }, */
+	/* { ClkLtSymbol,          0,              Button3,        setlayout,      {.v = &layouts[2]} }, */
+    { ClkTagBar,            MODKEY,         Button1,        tag,            {0} },
+    { ClkTagBar,            MODKEY,         Button3,        toggletag,      {0} },
 	{ ClkWinTitle,          0,              Button2,        zoom,           {0} },
 	/* { ClkStatusText,        0,              Button2,        spawn,          {.v = termcmd } }, */
 	{ ClkClientWin,         MODKEY,         Button1,        movemouse,      {0} },
