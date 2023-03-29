@@ -45,7 +45,8 @@ static const Rule rules[] = {
 	/* class               instance                   title       tags mask     isfloating   monitor */
 	{ "Firefox",           NULL,                      NULL,       0,            0,           -1 },
     { "mpv",               NULL,                      NULL,       0,            1,           -1 },
-    { "Gnome-calculator",  NULL,                      NULL,       0,            1,           -1 },
+    { "gnome-calculator",  NULL,                      NULL,       0,            1,           -1 },
+    { "Steam",             NULL,                      NULL,       0,            1,           -1 },
 };
 
 /* layout(s) */
