@@ -1,42 +1,57 @@
 /* See LICENSE file for copyright and license details. */
 
 /* appearance */
-static const unsigned int borderpx       = 2;  /* border pixel of windows */
-static const unsigned int gappx          = 4;  /* gap pixel between windows */
-static const unsigned int snap           = 32; /* snap pixel */
-static const unsigned int systraypinning = 0;  /* 0: sloppy systray follows selected monitor, >0: pin systray to monitor X */
-static const unsigned int systrayonleft  = 0;  /* 0: systray in the right corner, >0: systray on left of status text */
-static const unsigned int systrayspacing = 2;  /* systray spacing */
-static const int systraypinningfailfirst = 1;  /* 1: if pinning fails, display systray on the first monitor, False: display systray on the last monitor*/
-static const int showsystray             = 1;  /* 0 means no systray */
+static const unsigned int borderpx = 2; /* border pixel of windows */
+static const unsigned int gappx = 4;    /* gap pixel between windows */
+static const unsigned int snap = 32;    /* snap pixel */
+static const unsigned int systraypinning =
+    0; /* 0: sloppy systray follows selected monitor, >0: pin systray to monitor
+          X */
+static const unsigned int systrayonleft =
+    0; /* 0: systray in the right corner, >0: systray on left of status text */
+static const unsigned int systrayspacing = 2; /* systray spacing */
+static const int systraypinningfailfirst =
+    1; /* 1: if pinning fails, display systray on the first monitor, False:
+          display systray on the last monitor*/
+static const int showsystray = 1; /* 0 means no systray */
 /*   Display modes of the tab bar: never shown, always shown, shown only in */
 /*   monocle mode in presence of several windows.                           */
 /*   Modes after showtab_nmodes are disabled                                */
-enum showtab_modes { showtab_never, showtab_auto, showtab_nmodes, showtab_always };
-static const int showtab            = showtab_auto; /* Default tab bar show mode */
-static const Bool toptab            = False;    /* False means bottom tab bar */
-static const int showbar            = 1;        /* 0 means no bar */
-static const int topbar             = 1;        /* 0 means bottom bar */
-static const char *fonts[]          = { "Arial:size=8" };
-static const char dmenufont[]       = "Arial:size=8";
-static const char col_gray1[]       = "#222222";
-static const char col_gray2[]       = "#444444";
-static const char col_gray3[]       = "#bbbbbb";
-static const char col_gray4[]       = "#eeeeee";
-static const char col_cyan[]        = "#005577";
+enum showtab_modes {
+  showtab_never,
+  showtab_auto,
+  showtab_nmodes,
+  showtab_always
+};
+static const int showtab = showtab_auto; /* Default tab bar show mode */
+static const Bool toptab = False;        /* False means bottom tab bar */
+static const int showbar = 1;            /* 0 means no bar */
+static const int topbar = 1;             /* 0 means bottom bar */
+static const char *fonts[] = {"Arial:size=8"};
+static const char dmenufont[] = "Arial:size=8";
+static const char col_gray1[] = "#222222";
+static const char col_gray2[] = "#444444";
+static const char col_gray3[] = "#bbbbbb";
+static const char col_gray4[] = "#eeeeee";
+static const char col_cyan[] = "#005577";
+
+// clang-format off
 static const char *colors[][3]      = {
   /*               fg         bg         border   */
   [SchemeNorm] = { col_gray3, col_gray1, col_gray2 },
   [SchemeSel]  = { col_gray4, col_cyan,  col_cyan  },
 };
+// clang-format on
 
 /* tagging */
-static const char *tags[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+static const char *tags[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9"};
 /* default layout per tags */
-/* The first element is for all-tag view, following i-th element corresponds to */
+/* The first element is for all-tag view, following i-th element corresponds to
+ */
 /* tags[i]. Layout is referred using the layouts array index.*/
-static int def_layouts[1 + LENGTH(tags)]  = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+static int def_layouts[1 + LENGTH(tags)] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
+// clang-format off
 static const Rule rules[] = {
   /* xprop(1):
    *	WM_CLASS(STRING) = instance, class
@@ -48,40 +63,55 @@ static const Rule rules[] = {
   { "gnome-calculator",  NULL,                      NULL,       0,            1,           -1 },
   { "Steam",             NULL,                      NULL,       0,            1,           -1 },
 };
+// clang-format on
 
 /* layout(s) */
-static const float mfact     = 0.55; /* factor of master area size [0.05..0.95] */
-static const int nmaster     = 1;    /* number of clients in master area */
-static const int resizehints = 0;    /* 1 means respect size hints in tiled resizals */
-static const int lockfullscreen = 1; /* 1 will force focus on the fullscreen window */
+static const float mfact = 0.55; /* factor of master area size [0.05..0.95] */
+static const int nmaster = 1;    /* number of clients in master area */
+static const int resizehints =
+    0; /* 1 means respect size hints in tiled resizals */
+static const int lockfullscreen =
+    1; /* 1 will force focus on the fullscreen window */
 
+// clang-format off
 static const Layout layouts[] = {
   /* symbol     arrange function */
   { "[]=",      tile },    /* first entry is default */
   { "><>",      NULL },    /* no layout function means floating behavior */
   { "[M]",      monocle },
 };
+// clang-format on
 
 /* key definitions */
 #define MODKEY Mod4Mask
+
+// clang-format off
 #define TAGKEYS(KEY,TAG)                                                \
   { MODKEY,                       KEY,      view,           {.ui = 1 << TAG} }, \
   { MODKEY|ControlMask,           KEY,      toggleview,     {.ui = 1 << TAG} }, \
   { MODKEY|ShiftMask,             KEY,      tag,            {.ui = 1 << TAG} }, \
   { MODKEY|ControlMask|ShiftMask, KEY,      toggletag,      {.ui = 1 << TAG} },
+// clang-format on
 
 /* helper for spawning shell commands in the pre dwm-5.0 fashion */
-#define SHCMD(cmd) { .v = (const char*[]){ "/bin/sh", "-c", cmd, NULL } }
+#define SHCMD(cmd)                                                             \
+  {                                                                            \
+    .v = (const char *[]) { "/bin/sh", "-c", cmd, NULL }                       \
+  }
 
 /* commands */
-static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
-static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_gray1, "-nf", col_gray3, "-sb", col_cyan, "-sf", col_gray4, NULL };
-static const char *termcmd[]  = { "urxvtc", NULL };
-static const char *exitcmd[] = { "stopdwm", NULL };
-//static const char *scrotsharefullcmd[] = { "scrotsharedwm", NULL };
-//static const char *scrotshareselectcmd[] = { "scrotsharedwm", "-s", NULL };
-//static const char *scrotsharefocusedcmd[] = { "scrotsharedwm", "-u", NULL };
+static char dmenumon[2] =
+    "0"; /* component of dmenucmd, manipulated in spawn() */
+static const char *dmenucmd[] = {
+    "dmenu_run", "-m",      dmenumon, "-fn",    dmenufont, "-nb",     col_gray1,
+    "-nf",       col_gray3, "-sb",    col_cyan, "-sf",     col_gray4, NULL};
+static const char *termcmd[] = {"urxvtc", NULL};
+static const char *exitcmd[] = {"stopdwm", NULL};
+// static const char *scrotsharefullcmd[] = { "scrotsharedwm", NULL };
+// static const char *scrotshareselectcmd[] = { "scrotsharedwm", "-s", NULL };
+// static const char *scrotsharefocusedcmd[] = { "scrotsharedwm", "-u", NULL };
 
+// clang-format off
 static Key keys[] = {
   /* modifier                     key        function        argument */
   { MODKEY,                       XK_p,      spawn,          {.v = dmenucmd } },
@@ -129,9 +159,12 @@ static Key keys[] = {
   /* { MODKEY,                       XK_F2,     spawn,          {.v = scrotshareselectcmd } }, */
   /* { MODKEY,                       XK_F3,     spawn,          {.v = scrotsharefocusedcmd } }, */
 };
+// clang-format on
 
 /* button definitions */
-/* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle, ClkClientWin, or ClkRootWin */
+/* click can be ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle,
+ * ClkClientWin, or ClkRootWin */
+// clang-format off
 static Button buttons[] = {
   /* click                event mask      button          function        argument */
   { ClkLtSymbol,          0,              Button1,        setlayout,      {0} },
@@ -147,3 +180,4 @@ static Button buttons[] = {
   { ClkTagBar,            MODKEY,         Button3,        toggletag,      {0} },
   { ClkTabBar,            0,              Button1,        focuswin,       {0} },
 };
+// clang-format on
