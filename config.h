@@ -5,14 +5,14 @@ static const unsigned int borderpx = 2; /* border pixel of windows */
 static const unsigned int gappx = 4;    /* gap pixel between windows */
 static const unsigned int snap = 32;    /* snap pixel */
 static const unsigned int systraypinning =
-    0; /* 0: sloppy systray follows selected monitor, >0: pin systray to monitor
-          X */
+  0; /* 0: sloppy systray follows selected monitor, >0: pin systray to monitor
+        X */
 static const unsigned int systrayonleft =
-    0; /* 0: systray in the right corner, >0: systray on left of status text */
+  0; /* 0: systray in the right corner, >0: systray on left of status text */
 static const unsigned int systrayspacing = 2; /* systray spacing */
 static const int systraypinningfailfirst =
-    1; /* 1: if pinning fails, display systray on the first monitor, False:
-          display systray on the last monitor*/
+  1; /* 1: if pinning fails, display systray on the first monitor, False:
+        display systray on the last monitor*/
 static const int showsystray = 1; /* 0 means no systray */
 /*   Display modes of the tab bar: never shown, always shown, shown only in */
 /*   monocle mode in presence of several windows.                           */
@@ -61,7 +61,7 @@ static const Rule rules[] = {
   { "Firefox",           NULL,                      NULL,       0,            0,           -1 },
   { "mpv",               NULL,                      NULL,       0,            1,           -1 },
   { "gnome-calculator",  NULL,                      NULL,       0,            1,           -1 },
-  { "Steam",             NULL,                      NULL,       0,            1,           -1 },
+  { "steam",             NULL,                      NULL,       0,            1,           -1 },
 };
 // clang-format on
 
@@ -69,9 +69,9 @@ static const Rule rules[] = {
 static const float mfact = 0.55; /* factor of master area size [0.05..0.95] */
 static const int nmaster = 1;    /* number of clients in master area */
 static const int resizehints =
-    0; /* 1 means respect size hints in tiled resizals */
+  0; /* 1 means respect size hints in tiled resizals */
 static const int lockfullscreen =
-    1; /* 1 will force focus on the fullscreen window */
+  1; /* 1 will force focus on the fullscreen window */
 
 // clang-format off
 static const Layout layouts[] = {
@@ -96,15 +96,17 @@ static const Layout layouts[] = {
 /* helper for spawning shell commands in the pre dwm-5.0 fashion */
 #define SHCMD(cmd)                                                             \
   {                                                                            \
-    .v = (const char *[]) { "/bin/sh", "-c", cmd, NULL }                       \
+    .v = (const char *[]) {                                                    \
+      "/bin/sh", "-c", cmd, NULL                                               \
+    }                                                                          \
   }
 
 /* commands */
 static char dmenumon[2] =
-    "0"; /* component of dmenucmd, manipulated in spawn() */
+  "0"; /* component of dmenucmd, manipulated in spawn() */
 static const char *dmenucmd[] = {
-    "dmenu_run", "-m",      dmenumon, "-fn",    dmenufont, "-nb",     col_gray1,
-    "-nf",       col_gray3, "-sb",    col_cyan, "-sf",     col_gray4, NULL};
+  "dmenu_run", "-m",      dmenumon, "-fn",    dmenufont, "-nb",     col_gray1,
+  "-nf",       col_gray3, "-sb",    col_cyan, "-sf",     col_gray4, NULL};
 static const char *termcmd[] = {"urxvtc", NULL};
 static const char *exitcmd[] = {"stopdwm", NULL};
 // static const char *scrotsharefullcmd[] = { "scrotsharedwm", NULL };
