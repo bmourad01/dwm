@@ -95,7 +95,7 @@ enum {
   NetClientList,
   NetLast
 }; /* EWMH atoms */
-enum { Manager, Xembed, XembedInfo, XLast }; /* Xembed atoms */
+enum { Manager, Xembed, XembedInfo, XLast };   /* Xembed atoms */
 enum { DWMClientState, DWMMonState, DWMLast }; /* session atoms */
 
 /* session state, stored as X properties so it survives a dwm restart */
@@ -2066,8 +2066,7 @@ restoremons(void) {
   n = getlongprop(root, dwmatom[DWMMonState], &b);
   XDeleteProperty(dpy, root, dwmatom[DWMMonState]);
   if (n < MSHdrLast || b[MSMagic] != (int)SESSION_MAGIC ||
-      b[MSNTags] != (long)LENGTH(tags) ||
-      n != MSHdrLast + b[MSNMons] * per) {
+      b[MSNTags] != (long)LENGTH(tags) || n != MSHdrLast + b[MSNMons] * per) {
     free(b);
     return;
   }
