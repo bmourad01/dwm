@@ -1,3 +1,4 @@
 *.o
 dwm
 .dumbjump
+compile_commands.json
