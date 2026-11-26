@@ -96,6 +96,35 @@ enum {
   NetLast
 }; /* EWMH atoms */
 enum { Manager, Xembed, XembedInfo, XLast }; /* Xembed atoms */
+enum { DWMClientState, DWMMonState, DWMLast }; /* session atoms */
+
+/* session state, stored as X properties so it survives a dwm restart */
+#define SESSION_MAGIC 0x64776d31L /* "dwm1" */
+enum {
+  CSMagic,
+  CSTags,
+  CSMon,
+  CSFloating,
+  CSX,
+  CSY,
+  CSW,
+  CSH,
+  CSIndex, /* position in the monitor's client list */
+  CSSel,   /* was the monitor's selected client */
+  CSLast
+}; /* per-client state (_DWM_CLIENT_STATE on the client window) */
+enum { MSMagic, MSNTags, MSSelMon, MSNMons, MSHdrLast };
+enum {
+  MSNum,
+  MSSeltags,
+  MSTagset0,
+  MSTagset1,
+  MSCurtag,
+  MSPrevtag,
+  MSShowtab,
+  MSMonLast
+}; /* per-monitor header, followed by MSTagLast longs per pertag slot */
+enum { MSNmaster, MSMfact, MSSellt, MSLt0, MSLt1, MSShowbar, MSTagLast };
 enum {
   WMProtocols,
   WMDelete,
@@ -216,6 +245,11 @@ static void attachstack(Client *c);
 static void buttonpress(XEvent *e);
 static void checkotherwm(void);
 static void cleanup(void);
+static int getlongprop(Window w, Atom prop, long **out);
+static int readclientstate(Window w, long st[CSLast]);
+static void restoreclient(Client *c);
+static void restoremons(void);
+static void savesession(void);
 static void cleanupmon(Monitor *mon);
 static void clientmessage(XEvent *e);
 static void configure(Client *c);
@@ -346,7 +380,7 @@ static void (*handler[LASTEvent])(XEvent *) = {
   [PropertyNotify] = propertynotify,
   [ResizeRequest] = resizerequest,
   [UnmapNotify] = unmapnotify};
-static Atom wmatom[WMLast], netatom[NetLast], xatom[XLast];
+static Atom wmatom[WMLast], netatom[NetLast], xatom[XLast], dwmatom[DWMLast];
 static int running = 1;
 static Cur *cursor[CurLast];
 static Clr **scheme;
@@ -598,6 +632,7 @@ cleanup(void) {
   Monitor *m;
   size_t i;
 
+  savesession();
   view(&a);
   selmon->lt[selmon->sellt] = &foo;
   for (m = mons; m; m = m->next)
@@ -1411,6 +1446,7 @@ manage(Window w, XWindowAttributes *wa) {
     c->mon = selmon;
     applyrules(c);
   }
+  restoreclient(c);
 
   if (c->x + WIDTH(c) > c->mon->mx + c->mon->mw)
     c->x = c->mon->mx + c->mon->mw - WIDTH(c);
@@ -1882,30 +1918,258 @@ run(void) {
       handler[ev.type](&ev); /* call handler */
 }
 
+typedef struct {
+  Window win;
+  long key;
+  int sel;
+  unsigned int pos; /* XQueryTree position */
+} ScanWin;
+
+static int
+cmpscanwin(const void *p1, const void *p2) {
+  const ScanWin *a = p1, *b = p2;
+
+  if (a->key != b->key)
+    return a->key < b->key ? 1 : -1; /* descending saved index */
+  /* ties (e.g. no saved state): keep stacking order, like stock dwm */
+  return a->pos < b->pos ? -1 : a->pos > b->pos;
+}
+
 void
 scan(void) {
-  unsigned int i, num;
+  unsigned int i, num, pass, n;
   Window d1, d2, *wins = NULL;
   XWindowAttributes wa;
+  ScanWin *sws;
+  Client *c;
+  long st[CSLast];
+  int istrans;
 
-  if (XQueryTree(dpy, root, &d1, &d2, &wins, &num)) {
-    for (i = 0; i < num; i++) {
-      if (!XGetWindowAttributes(dpy, wins[i], &wa) || wa.override_redirect ||
-          XGetTransientForHint(dpy, wins[i], &d1))
-        continue;
-      if (wa.map_state == IsViewable || getstate(wins[i]) == IconicState)
-        manage(wins[i], &wa);
-    }
-    for (i = 0; i < num; i++) { /* now the transients */
+  if (!XQueryTree(dpy, root, &d1, &d2, &wins, &num))
+    return;
+  sws = ecalloc(num ? num : 1, sizeof(ScanWin));
+  /* pass 0: normal windows, pass 1: transients */
+  for (pass = 0; pass < 2; pass++) {
+    for (i = 0, n = 0; i < num; i++) {
       if (!XGetWindowAttributes(dpy, wins[i], &wa))
         continue;
-      if (XGetTransientForHint(dpy, wins[i], &d1) &&
-          (wa.map_state == IsViewable || getstate(wins[i]) == IconicState))
-        manage(wins[i], &wa);
+      istrans = XGetTransientForHint(dpy, wins[i], &d1) != 0;
+      if (istrans != (int)pass || (!pass && wa.override_redirect))
+        continue;
+      if (wa.map_state != IsViewable && getstate(wins[i]) != IconicState)
+        continue;
+      sws[n].win = wins[i];
+      sws[n].key = 0x7fffffffL; /* windows without saved state go first */
+      sws[n].sel = 0;
+      sws[n].pos = i;
+      if (readclientstate(wins[i], st)) {
+        sws[n].key = st[CSIndex];
+        sws[n].sel = st[CSSel] != 0;
+      }
+      n++;
     }
-    if (wins)
-      XFree(wins);
+    /* attach() prepends, so manage in reverse of the saved list order */
+    qsort(sws, n, sizeof(ScanWin), cmpscanwin);
+    for (i = 0; i < n; i++)
+      if (XGetWindowAttributes(dpy, sws[i].win, &wa))
+        manage(sws[i].win, &wa);
+    /* restore each monitor's selected client */
+    for (i = 0; i < n; i++)
+      if (sws[i].sel && (c = wintoclient(sws[i].win))) {
+        detachstack(c);
+        attachstack(c);
+        c->mon->sel = c;
+      }
   }
+  free(sws);
+  if (wins)
+    XFree(wins);
+  focus(NULL);
+  arrange(NULL);
+}
+
+/* Reads a CARDINAL[] property into a newly allocated array (caller frees).
+ * Returns the number of items, 0 if absent/invalid. */
+int
+getlongprop(Window w, Atom prop, long **out) {
+  int fmt;
+  unsigned long i, n, extra;
+  Atom real;
+  unsigned char *p = NULL;
+
+  *out = NULL;
+  if (XGetWindowProperty(dpy, w, prop, 0L, 65536L, False, XA_CARDINAL, &real,
+                         &fmt, &n, &extra, &p) != Success ||
+      !p)
+    return 0;
+  if (real != XA_CARDINAL || fmt != 32 || !n) {
+    XFree(p);
+    return 0;
+  }
+  *out = ecalloc(n, sizeof(long));
+  for (i = 0; i < n; i++)
+    (*out)[i] = (int)((long *)p)[i]; /* 32-bit values, keep the sign */
+  XFree(p);
+  return (int)n;
+}
+
+int
+readclientstate(Window w, long st[CSLast]) {
+  long *b;
+  int i, n = getlongprop(w, dwmatom[DWMClientState], &b);
+
+  if (n != CSLast || b[CSMagic] != (int)SESSION_MAGIC) {
+    free(b);
+    return 0;
+  }
+  for (i = 0; i < CSLast; i++)
+    st[i] = b[i];
+  free(b);
+  return 1;
+}
+
+/* apply state saved by a previous dwm instance (see savesession) */
+void
+restoreclient(Client *c) {
+  long st[CSLast];
+  Monitor *m;
+
+  if (!readclientstate(c->win, st))
+    return;
+  XDeleteProperty(dpy, c->win, dwmatom[DWMClientState]);
+  for (m = mons; m && m->num != st[CSMon]; m = m->next)
+    ;
+  if (m)
+    c->mon = m;
+  if (st[CSTags] & TAGMASK)
+    c->tags = st[CSTags] & TAGMASK;
+  c->isfloating = st[CSFloating] != 0;
+  /* geometry matters for floating clients and for every client in the
+   * floating layout; tiling layouts simply override it */
+  if (st[CSW] > 0 && st[CSH] > 0) {
+    c->x = c->oldx = st[CSX];
+    c->y = c->oldy = st[CSY];
+    c->w = c->oldw = st[CSW];
+    c->h = c->oldh = st[CSH];
+  }
+}
+
+void
+restoremons(void) {
+  long *b, *mb, *tb;
+  int n, i, j, k, nmons, per;
+  unsigned int ts;
+  Monitor *m;
+  Pertag *pt;
+
+  per = MSMonLast + (LENGTH(tags) + 1) * MSTagLast;
+  n = getlongprop(root, dwmatom[DWMMonState], &b);
+  XDeleteProperty(dpy, root, dwmatom[DWMMonState]);
+  if (n < MSHdrLast || b[MSMagic] != (int)SESSION_MAGIC ||
+      b[MSNTags] != (long)LENGTH(tags) ||
+      n != MSHdrLast + b[MSNMons] * per) {
+    free(b);
+    return;
+  }
+  nmons = b[MSNMons];
+  for (i = 0; i < nmons; i++) {
+    mb = b + MSHdrLast + i * per;
+    for (m = mons; m && m->num != mb[MSNum]; m = m->next)
+      ;
+    if (!m)
+      continue;
+    pt = m->pertag;
+    m->seltags = mb[MSSeltags] & 1;
+    for (j = 0; j < 2; j++) {
+      ts = mb[MSTagset0 + j] & TAGMASK;
+      m->tagset[j] = ts ? ts : 1;
+    }
+    if (mb[MSCurtag] >= 0 && mb[MSCurtag] <= (long)LENGTH(tags))
+      pt->curtag = mb[MSCurtag];
+    if (mb[MSPrevtag] >= 0 && mb[MSPrevtag] <= (long)LENGTH(tags))
+      pt->prevtag = mb[MSPrevtag];
+    if (mb[MSShowtab] >= 0 && mb[MSShowtab] < showtab_nmodes)
+      m->showtab = mb[MSShowtab];
+    for (j = 0; j <= (int)LENGTH(tags); j++) {
+      tb = mb + MSMonLast + j * MSTagLast;
+      if (tb[MSNmaster] >= 0)
+        pt->nmasters[j] = tb[MSNmaster];
+      if (tb[MSMfact] >= 500 && tb[MSMfact] <= 9500)
+        pt->mfacts[j] = tb[MSMfact] / 10000.0;
+      pt->sellts[j] = tb[MSSellt] & 1;
+      for (k = 0; k < 2; k++)
+        if (tb[MSLt0 + k] >= 0 && tb[MSLt0 + k] < (long)LENGTH(layouts))
+          pt->ltidxs[j][k] = &layouts[tb[MSLt0 + k]];
+      pt->showbars[j] = tb[MSShowbar] != 0;
+    }
+    m->nmaster = pt->nmasters[pt->curtag];
+    m->mfact = pt->mfacts[pt->curtag];
+    m->sellt = pt->sellts[pt->curtag];
+    m->lt[0] = pt->ltidxs[pt->curtag][0];
+    m->lt[1] = pt->ltidxs[pt->curtag][1];
+    m->showbar = pt->showbars[pt->curtag];
+    strncpy(m->ltsymbol, m->lt[m->sellt]->symbol, sizeof m->ltsymbol);
+    updatebarpos(m);
+    if (mb[MSNum] == b[MSSelMon])
+      selmon = m;
+  }
+  free(b);
+}
+
+/* Store tags/monitor/layout state as X properties so that a restarted dwm
+ * (e.g. after recompiling) can put everything back where it was. */
+void
+savesession(void) {
+  Monitor *m;
+  Client *c;
+  long st[CSLast], *b, *mb, *tb;
+  int i, j, nmons, per, idx;
+
+  per = MSMonLast + (LENGTH(tags) + 1) * MSTagLast;
+  for (nmons = 0, m = mons; m; m = m->next)
+    nmons++;
+  b = ecalloc(MSHdrLast + nmons * per, sizeof(long));
+  b[MSMagic] = SESSION_MAGIC;
+  b[MSNTags] = LENGTH(tags);
+  b[MSSelMon] = selmon->num;
+  b[MSNMons] = nmons;
+  for (i = 0, m = mons; m; m = m->next, i++) {
+    mb = b + MSHdrLast + i * per;
+    mb[MSNum] = m->num;
+    mb[MSSeltags] = m->seltags;
+    mb[MSTagset0] = m->tagset[0];
+    mb[MSTagset1] = m->tagset[1];
+    mb[MSCurtag] = m->pertag->curtag;
+    mb[MSPrevtag] = m->pertag->prevtag;
+    mb[MSShowtab] = m->showtab;
+    for (j = 0; j <= (int)LENGTH(tags); j++) {
+      tb = mb + MSMonLast + j * MSTagLast;
+      tb[MSNmaster] = m->pertag->nmasters[j];
+      tb[MSMfact] = (long)(m->pertag->mfacts[j] * 10000 + 0.5);
+      tb[MSSellt] = m->pertag->sellts[j];
+      tb[MSLt0] = m->pertag->ltidxs[j][0] - layouts;
+      tb[MSLt1] = m->pertag->ltidxs[j][1] - layouts;
+      tb[MSShowbar] = m->pertag->showbars[j];
+    }
+    for (idx = 0, c = m->clients; c; c = c->next, idx++) {
+      st[CSMagic] = SESSION_MAGIC;
+      st[CSTags] = c->tags;
+      st[CSMon] = m->num;
+      st[CSFloating] = c->isfullscreen ? c->oldstate : c->isfloating;
+      st[CSX] = c->isfullscreen ? c->oldx : c->x;
+      st[CSY] = c->isfullscreen ? c->oldy : c->y;
+      st[CSW] = c->isfullscreen ? c->oldw : c->w;
+      st[CSH] = c->isfullscreen ? c->oldh : c->h;
+      st[CSIndex] = idx;
+      st[CSSel] = c == m->sel;
+      XChangeProperty(dpy, c->win, dwmatom[DWMClientState], XA_CARDINAL, 32,
+                      PropModeReplace, (unsigned char *)st, CSLast);
+    }
+  }
+  XChangeProperty(dpy, root, dwmatom[DWMMonState], XA_CARDINAL, 32,
+                  PropModeReplace, (unsigned char *)b, MSHdrLast + nmons * per);
+  free(b);
+  XSync(dpy, False);
 }
 
 void
@@ -2088,6 +2352,10 @@ setup(void) {
   xatom[Manager] = XInternAtom(dpy, "MANAGER", False);
   xatom[Xembed] = XInternAtom(dpy, "_XEMBED", False);
   xatom[XembedInfo] = XInternAtom(dpy, "_XEMBED_INFO", False);
+  dwmatom[DWMClientState] = XInternAtom(dpy, "_DWM_CLIENT_STATE", False);
+  dwmatom[DWMMonState] = XInternAtom(dpy, "_DWM_MONITOR_STATE", False);
+  /* restore per-monitor state left behind by a previous dwm instance */
+  restoremons();
   /* init cursors */
   cursor[CurNormal] = drw_cur_create(drw, XC_left_ptr);
   cursor[CurResize] = drw_cur_create(drw, XC_sizing);
