@@ -607,10 +607,29 @@ cleanup(void) {
   while (mons)
     cleanupmon(mons);
 
-  if (showsystray) {
+  if (showsystray && systray) {
+    Client *ic;
+
+    /* Hand the tray icons back to the root window before destroying the
+     * tray: destroying systray->win would otherwise destroy the embedded
+     * icon windows too (X destroys all children), and many clients (e.g.
+     * GtkStatusIcon users like nm-applet, volumeicon, udiskie) never
+     * recreate them, so they vanish after a dwm restart. Left unmapped on
+     * root, they re-dock when the next tray owner broadcasts MANAGER. */
+    while ((ic = systray->icons)) {
+      systray->icons = ic->next;
+      XSelectInput(dpy, ic->win, NoEventMask);
+      XUnmapWindow(dpy, ic->win);
+      XReparentWindow(dpy, ic->win, root, 0, 0);
+      XRemoveFromSaveSet(dpy, ic->win);
+      free(ic);
+    }
+    if (XGetSelectionOwner(dpy, netatom[NetSystemTray]) == systray->win)
+      XSetSelectionOwner(dpy, netatom[NetSystemTray], None, CurrentTime);
     XUnmapWindow(dpy, systray->win);
     XDestroyWindow(dpy, systray->win);
     free(systray);
+    systray = NULL;
   }
 
   for (i = 0; i < CurLast; i++)
@@ -1714,7 +1733,7 @@ removesystrayicon(Client *i) {
   }
   for (ii = &systray->icons; *ii && *ii != i; ii = &(*ii)->next)
     ;
-  if (ii)
+  if (*ii)
     *ii = i->next;
   free(i);
 }
