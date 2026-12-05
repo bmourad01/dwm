@@ -567,9 +567,14 @@ buttonpress(XEvent *e) {
   }
   if (ev->window == selmon->barwin) {
     i = x = 0;
-    do
+    unsigned int occ = 0;
+    for (c = m->clients; c; c = c->next)
+      occ |= c->tags == TAGMASK ? 0 : c->tags;
+    do {
+      if (!(occ & 1 << i || m->tagset[m->seltags] & 1 << i))
+        continue;
       x += TEXTW(tags[i]);
-    while ((unsigned int)ev->x >= x && ++i < LENGTH(tags));
+    } while ((unsigned int)ev->x >= x && ++i < LENGTH(tags));
     if (i < LENGTH(tags)) {
       click = ClkTagBar;
       arg.ui = 1 << i;
@@ -994,12 +999,15 @@ drawbar(Monitor *m) {
 
   resizebarwin(m);
   for (c = m->clients; c; c = c->next) {
-    occ |= c->tags;
+    occ |= c->tags == TAGMASK ? 0 : c->tags;
     if (c->isurgent)
       urg |= c->tags;
   }
   x = 0;
   for (i = 0; i < LENGTH(tags); i++) {
+    /* Do not draw vacant tags */
+    if (!(occ & 1 << i || m->tagset[m->seltags] & 1 << i))
+      continue;
     w = TEXTW(tags[i]);
     drw_setscheme(
       drw, scheme[m->tagset[m->seltags] & 1 << i ? SchemeSel : SchemeNorm]);
